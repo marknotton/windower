@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Windower</title>
+    <style>
+      :root { color-scheme: light dark; --bg: #fff; --fg: #111; --muted: #6b7280; --line: #e5e7eb; --on: #16a34a; --danger: #dc2626 }
+      @media (prefers-color-scheme: dark) { :root { --bg: #18181b; --fg: #f4f4f5; --muted: #a1a1aa; --line: #3f3f46 } }
+      * { box-sizing: border-box }
+      body { margin: 0; width: 320px; padding: 14px; font: 13px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--fg) }
+      header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px }
+      h1 { font-size: 15px; margin: 0 }
+      .count { color: var(--muted); margin: 0 0 12px }
+      .switch { position: relative; width: 38px; height: 22px; border-radius: 11px; border: 0; background: var(--line); cursor: pointer; transition: background .15s }
+      .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s }
+      .switch[aria-checked='true'] { background: var(--on) }
+      .switch[aria-checked='true']::after { transform: translateX(16px) }
+      .switch.small { width: 30px; height: 18px; flex: none }
+      .switch.small::after { width: 12px; height: 12px }
+      .switch.small[aria-checked='true']::after { transform: translateX(12px) }
+      .opt { display: flex; align-items: center; justify-content: space-between; margin: 6px 0; font-size: 12px }
+      button.action { display: flex; justify-content: space-between; width: 100%; padding: 8px 10px; margin-top: 6px; border: 1px solid var(--line); border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer }
+      button.action:hover:not(:disabled) { background: color-mix(in srgb, var(--fg) 6%, transparent) }
+      button.action:disabled { opacity: .45; cursor: default }
+      button.primary { border-color: var(--on); color: var(--on); font-weight: 600; margin-top: 10px }
+      .win-head input { margin: 0; accent-color: var(--on) }
+      .home { color: var(--muted); font-size: 10px; flex: none }
+      button.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent) }
+      kbd { color: var(--muted); font: 11px ui-monospace, monospace }
+      .player { margin: 12px 0 4px; padding: 10px; border: 1px solid var(--line); border-radius: 8px }
+      .player[hidden] { display: none }
+      .player h2 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--muted); display: flex; justify-content: space-between }
+      .scrub { display: flex; align-items: center; gap: 8px }
+      .scrub input { flex: 1; accent-color: var(--on) }
+      .scrub output { width: 34px; text-align: right; font: 11px ui-monospace, monospace; color: var(--muted) }
+      .volume { margin-top: 8px }
+      .icon { width: 28px; padding: 2px 0; border: 0; background: none; font-size: 15px; cursor: pointer }
+      .controls { display: flex; gap: 6px; margin-top: 8px }
+      .controls button { flex: 1; padding: 6px 0; border: 1px solid var(--line); border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer }
+      .controls button:hover { background: color-mix(in srgb, var(--fg) 6%, transparent) }
+      .controls .main { flex: 1.4; font-weight: 600 }
+      .windows { margin: 12px 0 4px; padding: 10px; border: 1px solid var(--line); border-radius: 8px }
+      .windows h2 { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); display: flex; justify-content: space-between; align-items: center }
+      .windows h2 button { padding: 2px 8px; border: 1px solid var(--on); border-radius: 5px; background: none; color: var(--on); font: 600 11px system-ui, sans-serif; cursor: pointer }
+      .windows h2 button[hidden] { display: none }
+      .list { max-height: 260px; overflow-y: auto; margin: 0 -4px }
+      .win { margin-top: 6px; padding: 4px; border-left: 3px solid transparent; border-radius: 4px }
+      .win.linked { border-left-color: var(--on); background: color-mix(in srgb, var(--on) 8%, transparent) }
+      .win-head { display: flex; gap: 6px; font-size: 11px; color: var(--muted); margin-bottom: 2px }
+      .win-head b { color: var(--fg) }
+      .chip { padding: 0 5px; border-radius: 4px; background: var(--on); color: #fff; font-weight: 600 }
+      .chip.incog { background: var(--muted) }
+      .tab { display: flex; align-items: center; gap: 6px; padding: 2px 0; cursor: pointer }
+      .tab input { margin: 0; accent-color: var(--on) }
+      .tab img { width: 14px; height: 14px; flex: none }
+      .tab span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+      .tab em { flex: none; padding: 0 5px; border-radius: 4px; border: 1px solid currentColor; color: #2563eb; font: 600 10px system-ui, sans-serif; font-style: normal }
+      footer { margin-top: 12px; color: var(--muted); font-size: 11px }
+      footer a { color: inherit }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1><img src="/icons/icon32.png" alt="" width="18" height="18" style="vertical-align: -3px; margin-right: 6px" />Windower</h1>
+      <button class="switch" id="toggle" role="switch" aria-checked="false" aria-label="Turn Windower on or off"></button>
+    </header>
+    <label class="opt">Open clicked links in new windows <button class="switch small" id="newWindows" role="switch" aria-checked="true" aria-label="Open clicked links in new windows"></button></label>
+    <p class="count" id="count">Nothing ticked</p>
+    <section class="windows">
+      <h2><span>Windows &amp; tabs</span><button id="addHere" hidden>Tick this tab</button></h2>
+      <div class="list" id="list"></div>
+      <button class="action primary" id="arrange" title="Ticked tabs that share a window get their own window, unticked ones go back where they came from, then everything tiles">Split &amp; tile ticked tabs <kbd data-cmd="arrange"></kbd></button>
+    </section>
+    <section class="player" id="player" hidden>
+      <h2><span>All videos</span><span id="vcount"></span></h2>
+      <div class="scrub">
+        <input type="range" id="scrub" min="0" max="100" step="0.1" value="0" aria-label="Scrub all videos" />
+        <output id="pct">0%</output>
+      </div>
+      <div class="controls">
+        <button data-skip="-30" title="Back 30s">−30</button>
+        <button data-skip="-10" title="Back 10s">−10</button>
+        <button class="main" id="play">Play</button>
+        <button data-skip="10" title="Forward 10s">+10</button>
+        <button data-skip="30" title="Forward 30s">+30</button>
+      </div>
+      <div class="scrub volume">
+        <button id="mute" class="icon" title="Mute all">🔊</button>
+        <input type="range" id="volume" min="0" max="100" step="1" value="100" aria-label="Volume for all videos" />
+        <output id="vol">100%</output>
+      </div>
+      <div class="controls">
+        <button id="restart">Restart all</button>
+      </div>
+    </section>
+    <button class="action" id="front">Bring all to front <kbd data-cmd="front"></kbd></button>
+    <button class="action danger" id="closeAll" title="Closes tabs Windower opened from link clicks, puts every other tab back in its old window and unticks everything">Close opened tabs, put the rest back <kbd data-cmd="closeAll"></kbd></button>
+    <footer>Middle-click or ⌥+click a link to open it normally. <a href="#" id="shortcuts">Edit shortcuts</a></footer>
+    <script type="module" src="/src/popup.ts"></script>
+  </body>
+</html>
