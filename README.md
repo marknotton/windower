@@ -13,13 +13,12 @@ all those windows tile to fill your screen.
 
 ## Install
 
-```bash
-yarn # or npm i
-yarn build
-```
+GitHub builds every push to `main`. Grab the latest zip from
+[Releases](https://github.com/marknotton/windower/releases/latest/download/windower.zip)
+and unzip it, or build locally with `npm ci && npm run build`.
 
 1. Open `chrome://extensions`, turn on **Developer mode**
-2. **Load unpacked** and pick the `dist` folder
+2. **Load unpacked** and pick the unzipped folder (or `dist`)
 3. Click **Details** on Windower and turn on **Allow in Incognito**
 4. Pin the icon to the toolbar
 

@@ -1,0 +1,53 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+      - name: Zip dist
+        id: zip
+        run: |
+          version=$(node -p "require('./public/manifest.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          (cd dist && zip -qr ../windower.zip .)
+
+      # Downloadable from the run's summary page, on every run (PRs included)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windower-${{ steps.zip.outputs.version }}
+          path: dist/
+
+      # On main: one release per manifest version. Pushing again without a
+      # version bump replaces that release's zip.
+      - name: Publish release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.zip.outputs.version }}
+        run: |
+          name=$(node -p "require('./public/manifest.json').version_name || '$TAG'")
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" windower.zip --clobber
+          else
+            gh release create "$TAG" windower.zip --target "$GITHUB_SHA" --title "$name" --generate-notes
+          fi
